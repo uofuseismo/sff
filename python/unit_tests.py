@@ -187,10 +187,29 @@ def test_hypoinverse2000():
     assert evl.get_number_of_first_motions() == 4, 'nfm failed'
     assert evl.get_event_identifier() == 60363637, 'evid failed'
     line_out = evl.pack_string();
+    assert line_out[85:93] == "  44  87"
+    assert evl.get_horizontal_error() == pytest.approx(0.44)
+    assert evl.get_vertical_error() == pytest.approx(0.87)
     print(line_out)
     print(ev_line)
 
     event = pysff.HypoInverse2000.EventSummary()
+
+
+def test_location_errors():
+    line = pysff.HypoInverse2000.EventSummaryLine()
+    assert not line.have_horizontal_error()
+    assert not line.have_vertical_error()
+    with pytest.raises(RuntimeError):
+        line.get_vertical_error()
+    line.set_horizontal_error(0.0)
+    line.set_vertical_error(12.34)
+    assert line.pack_string()[85:93] == "   01234"
+    line.clear()
+    assert not line.have_horizontal_error()
+    assert not line.have_vertical_error()
+    assert line.pack_string()[85:93] == " " * 8
+
 
 if __name__ == "__main__":
     test_time()

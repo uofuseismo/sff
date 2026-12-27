@@ -29,6 +29,8 @@ public:
         mWeightedResiduals =-1;
         mSWeightedResiduals =-1;
         mTravelTimeRMS =-1;
+        mHorizontalError = -1;
+        mVerticalError = -1;
         mEventIdentifier = 0;
         mPreferredMagnitude = 0;
         mNumberOfFirstMotions = 0;
@@ -51,6 +53,8 @@ public:
     double mAzimuthalGap = 0;
     double mPreferredMagnitude = 0;
     double mTravelTimeRMS = -1;
+    double mHorizontalError = -1;
+    double mVerticalError = -1;
     uint64_t mEventIdentifier = 0;
     int mWeightedResiduals =-1;
     int mSWeightedResiduals =-1;
@@ -107,6 +111,27 @@ EventSummaryLine::operator=(EventSummaryLine &&summary) noexcept
     if (&summary == this){return *this;}
     pImpl = std::move(summary.pImpl);
     return *this;
+}
+
+namespace
+{
+// Archive F4.2 fields are right-aligned integers in hundredths of a km.
+// A partial or malformed field must not become a spuriously small error.
+double unpackLocationError(const std::string &line, const size_t offset)
+{
+    if (line.size() < offset + 4){return -1;}
+    int value = 0;
+    bool haveDigit = false;
+    for (auto i = offset; i < offset + 4; ++i)
+    {
+        const auto c = line[i];
+        if (c == ' ' && !haveDigit){continue;}
+        if (c < '0' || c > '9'){return -1;}
+        value = 10*value + (c - '0');
+        haveDigit = true;
+    }
+    return haveDigit ? value/100.0 : -1;
+}
 }
 
 /// Unpacks a header line string
@@ -236,6 +261,9 @@ void EventSummaryLine::unpackString(const std::string &line)
     {
         result.setNumberOfSWeightedResiduals(nSWeightedResiduals.second);
     }
+    // HYPOINVERSE Y2000 summary, columns 86-89 (ERH) and 90-93 (ERZ).
+    result.pImpl->mHorizontalError = unpackLocationError(line, 85);
+    result.pImpl->mVerticalError = unpackLocationError(line, 89);
     auto nFirstMotions = unpackIntPair(93, 96, headerPtr, lenos);
     if (nFirstMotions.first && nFirstMotions.second >= 0)
     {
@@ -327,6 +355,16 @@ std::string EventSummaryLine::packString() const
     if (haveNumberOfSWeightedResiduals())
     {
         setInteger(82, 85, getNumberOfSWeightedResiduals(), result, false);
+    }
+    if (haveHorizontalError())
+    {
+        setInteger(85, 89, static_cast<int> (std::round(getHorizontalError()*100)),
+                   result, false);
+    }
+    if (haveVerticalError())
+    {
+        setInteger(89, 93, static_cast<int> (std::round(getVerticalError()*100)),
+                   result, false);
     }
     if (haveNumberOfFirstMotions())
     {
@@ -502,6 +540,48 @@ double EventSummaryLine::getAzimuthalGap() const
 bool EventSummaryLine::haveAzimuthalGap() const noexcept
 {
     return pImpl->mHaveAzimuthalGap;
+}
+
+/// Horizontal location error (ERH)
+void EventSummaryLine::setHorizontalError(const double error)
+{
+    if (!std::isfinite(error) || error < 0 || error > 99.99)
+    {
+        throw std::invalid_argument("ERH must be in [0, 99.99] km");
+    }
+    pImpl->mHorizontalError = error;
+}
+
+double EventSummaryLine::getHorizontalError() const
+{
+    if (!haveHorizontalError()){throw std::runtime_error("ERH not set");}
+    return pImpl->mHorizontalError;
+}
+
+bool EventSummaryLine::haveHorizontalError() const noexcept
+{
+    return pImpl->mHorizontalError >= 0;
+}
+
+/// Vertical location error (ERZ)
+void EventSummaryLine::setVerticalError(const double error)
+{
+    if (!std::isfinite(error) || error < 0 || error > 99.99)
+    {
+        throw std::invalid_argument("ERZ must be in [0, 99.99] km");
+    }
+    pImpl->mVerticalError = error;
+}
+
+double EventSummaryLine::getVerticalError() const
+{
+    if (!haveVerticalError()){throw std::runtime_error("ERZ not set");}
+    return pImpl->mVerticalError;
+}
+
+bool EventSummaryLine::haveVerticalError() const noexcept
+{
+    return pImpl->mVerticalError >= 0;
 }
 
 /// RMS

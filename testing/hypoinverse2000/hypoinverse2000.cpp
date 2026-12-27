@@ -1,4 +1,6 @@
 #include <iostream>
+#include <limits>
+#include <stdexcept>
 #include <sstream>
 #include <string>
 #include "sff/hypoinverse2000/eventSummaryLine.hpp"
@@ -45,9 +47,52 @@ TEST(Hypo2000, EventSummaryLine)
     EXPECT_EQ(summary.getNumberOfFirstMotions(), 4);
     EXPECT_EQ(summary.getEventIdentifier(),
               static_cast<uint64_t> (60363637));
+    EXPECT_NEAR(summary.getHorizontalError(), 0.44, 1.e-10);
+    EXPECT_NEAR(summary.getVerticalError(), 0.87, 1.e-10);
     auto lineOut = summary.packString();
+    EXPECT_EQ(lineOut.substr(85, 8), line.substr(85, 8));
     std::cout << line << std::endl;
     std::cout << lineOut << std::endl; 
+}
+
+TEST(Hypo2000, LocationErrors)
+{
+    EventSummaryLine line;
+    EXPECT_FALSE(line.haveHorizontalError());
+    EXPECT_FALSE(line.haveVerticalError());
+    EXPECT_THROW(static_cast<void> (line.getHorizontalError()), std::runtime_error);
+    EXPECT_THROW(static_cast<void> (line.getVerticalError()), std::runtime_error);
+
+    // Y2000 columns 86-89 and 90-93, in hundredths of a kilometer.
+    const std::string prefix(85, ' ');
+    line.unpackString(prefix + "   09999");
+    EXPECT_DOUBLE_EQ(line.getHorizontalError(), 0.0);
+    EXPECT_DOUBLE_EQ(line.getVerticalError(), 99.99);
+    EXPECT_EQ(line.packString().substr(85, 8), "   09999");
+
+    line.unpackString(prefix + "      42");
+    EXPECT_FALSE(line.haveHorizontalError());
+    EXPECT_DOUBLE_EQ(line.getVerticalError(), 0.42);
+    line.unpackString(prefix + " 123  4");
+    EXPECT_DOUBLE_EQ(line.getHorizontalError(), 1.23);
+    EXPECT_FALSE(line.haveVerticalError());
+    line.unpackString(prefix + "****12x3");
+    EXPECT_FALSE(line.haveHorizontalError());
+    EXPECT_FALSE(line.haveVerticalError());
+
+    line.setHorizontalError(1.236);
+    line.setVerticalError(4.561);
+    EXPECT_EQ(line.packString().substr(85, 8), " 124 456");
+    EXPECT_THROW(line.setHorizontalError(-0.01), std::invalid_argument);
+    EXPECT_THROW(line.setVerticalError(100), std::invalid_argument);
+    EXPECT_THROW(line.setHorizontalError(std::numeric_limits<double>::quiet_NaN()),
+                 std::invalid_argument);
+    EXPECT_THROW(line.setVerticalError(std::numeric_limits<double>::infinity()),
+                 std::invalid_argument);
+    line.clear();
+    EXPECT_FALSE(line.haveHorizontalError());
+    EXPECT_FALSE(line.haveVerticalError());
+    EXPECT_EQ(line.packString().substr(85, 8), "        ");
 }
 
 TEST(Hypo2000, StationArchiveLine)

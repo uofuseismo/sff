@@ -312,6 +312,24 @@ public:
      * @return True indicates the the residual travel time RMS was set.
      */
     [[nodiscard]] bool haveResidualTravelTimeRMS() const noexcept;
+
+    /// @brief Sets the horizontal location error (ERH) in kilometers.
+    /// @throws std::invalid_argument if not finite or outside [0, 99.99].
+    void setHorizontalError(double error);
+    /// @result The horizontal location error in kilometers.
+    /// @throws std::runtime_error if the error was not set.
+    [[nodiscard]] double getHorizontalError() const;
+    /// @result True if the horizontal location error was set.
+    [[nodiscard]] bool haveHorizontalError() const noexcept;
+
+    /// @brief Sets the vertical location error (ERZ) in kilometers.
+    /// @throws std::invalid_argument if not finite or outside [0, 99.99].
+    void setVerticalError(double error);
+    /// @result The vertical location error in kilometers.
+    /// @throws std::runtime_error if the error was not set.
+    [[nodiscard]] double getVerticalError() const;
+    /// @result True if the vertical location error was set.
+    [[nodiscard]] bool haveVerticalError() const noexcept;
     /*! @} */
 private:
     class EventSummaryLineImpl;

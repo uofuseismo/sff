@@ -736,6 +736,32 @@ bool EventSummaryLine::haveResidualTravelTimeRMS() const noexcept
 {
     return mEventLine->haveResidualTravelTimeRMS();
 }
+void EventSummaryLine::setHorizontalError(const double error)
+{
+    mEventLine->setHorizontalError(error);
+}
+double EventSummaryLine::getHorizontalError() const
+{
+    return mEventLine->getHorizontalError();
+}
+bool EventSummaryLine::haveHorizontalError() const noexcept
+{
+    return mEventLine->haveHorizontalError();
+}
+
+void EventSummaryLine::setVerticalError(const double error)
+{
+    mEventLine->setVerticalError(error);
+}
+double EventSummaryLine::getVerticalError() const
+{
+    return mEventLine->getVerticalError();
+}
+bool EventSummaryLine::haveVerticalError() const noexcept
+{
+    return mEventLine->haveVerticalError();
+}
+
 ///--------------------------------------------------------------------------///
 ///                            Create an Event                               ///
 ///--------------------------------------------------------------------------///
@@ -1152,6 +1178,19 @@ void PBSFF::HypoInverse2000::initialize(pybind11::module &m)
             "Gets the traveltime RMS residual in seconds.");
     evl.def("have_residual_traveltime_rms", &EventSummaryLine::haveResidualTravelTimeRMS,
             "True indicates that the RMS residual is set.");
+
+    evl.def("set_horizontal_error", &EventSummaryLine::setHorizontalError,
+            "Sets the horizontal location error (ERH) in km, from 0 to 99.99.");
+    evl.def("get_horizontal_error", &EventSummaryLine::getHorizontalError,
+            "Gets the horizontal location error (ERH) in km.");
+    evl.def("have_horizontal_error", &EventSummaryLine::haveHorizontalError,
+            "True if the horizontal location error is set.");
+    evl.def("set_vertical_error", &EventSummaryLine::setVerticalError,
+            "Sets the vertical location error (ERZ) in km, from 0 to 99.99.");
+    evl.def("get_vertical_error", &EventSummaryLine::getVerticalError,
+            "Gets the vertical location error (ERZ) in km.");
+    evl.def("have_vertical_error", &EventSummaryLine::haveVerticalError,
+            "True if the vertical location error is set.");
     //------------------------------------------------------------------------//
     pybind11::class_<PBSFF::HypoInverse2000::EventSummary> ev(m, "EventSummary");
     ev.def(pybind11::init<> ());

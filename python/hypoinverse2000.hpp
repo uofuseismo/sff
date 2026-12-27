@@ -243,6 +243,14 @@ public:
     void setResidualTravelTimeRMS(double rms);
     [[nodiscard]] double getResidualTravelTimeRMS() const;
     [[nodiscard]] bool haveResidualTravelTimeRMS() const noexcept;
+
+    void setHorizontalError(double error);
+    [[nodiscard]] double getHorizontalError() const;
+    [[nodiscard]] bool haveHorizontalError() const noexcept;
+
+    void setVerticalError(double error);
+    [[nodiscard]] double getVerticalError() const;
+    [[nodiscard]] bool haveVerticalError() const noexcept;
 private:
     std::unique_ptr<SFF::HypoInverse2000::EventSummaryLine> mEventLine;
 };
